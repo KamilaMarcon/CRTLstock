@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CTRLSTOCK - Sistema de Estoque da Cantina</title>
+
+  <!-- Chart.js e jsPDF -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Estilos originais da Cantina -->
+  <style>
+    /* === VARIÁVEIS DE COR === */
+    :root {
+      --corFundo: #710c0c;
+      --corPainel: #761515;
+      --corSuave: #ffffff;
+      --corTexto: #d75a5a;
+      --corMarca: #5b510f;
+      --corRealce: #a89806f6;
+      --corOk: #9b780d;
+      --sombra: 0 10px 30px rgba(171, 18, 18, 0.35);
+      --raio: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, sans-serif;
+      background: var(--corFundo);
+      color: var(--corTexto);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1100px; margin: auto; padding: 24px; }
+
+    header {
+      position: sticky; top: 0;
+      backdrop-filter: saturate(140%) blur(8px);
+      background: rgba(15, 23, 42, .45);
+      border-bottom: 1px solid rgba(148,163,184,.15);
+      z-index: 10;
+    }
+
+    .navPrincipal { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .marcaSistema { display: flex; align-items: center; gap: 10px; }
+    .logoSistema img { width: 120px; border-radius: 12px; box-shadow: var(--sombra); }
+
+    .marcaSistema h1 { color: var(--corRealce); font-size: 2rem; margin: 0; }
+
+    .acoesNav a {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,.25);
+      background: #201b0b;
+      color: var(--corTexto);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .acoesNav a:hover { filter: brightness(1.1); }
+    .botaoPrimario { background: linear-gradient(135deg, var(--corMarca), var(--corRealce)); color: #000; font-weight: 700; border: none; }
+
+    main { padding-block: 28px; }
+    .cartao {
+      background: linear-gradient(180deg, rgba(17,24,39,.8), rgba(17,24,39,.6));
+      border: 1px solid rgba(148,163,184,.15);
+      border-radius: var(--raio);
+      padding: 24px;
+      box-shadow: var(--sombra);
+      margin-top: 20px;
+    }
+
+    h2, h3 { color: var(--corRealce); }
+    input, select, button {
+      width: 100%; padding: 10px;
+      border-radius: 12px; border: 1px solid rgba(148,163,184,.25);
+      background: #0b1220; color: var(--corTexto);
+    }
+    button { cursor: pointer; }
+    button:hover { filter: brightness(1.1); }
+
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 12px;
+    }
+    th, td {
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      padding: 8px; text-align: left;
+    }
+    th { color: var(--corRealce); }
+    .total-geral { text-align: right; font-weight: bold; color: var(--corOk); margin-top: 15px; }
+
+    .filtro { display: flex; gap: 10px; margin-top: 8px; }
+    .filtro input { flex: 1; }
+
+    .logout { text-align: right; }
+    .logout button { background: #761515; }
+
+    canvas { width: 100%; max-height: 320px; }
+
+    footer {
+      margin-top: 28px; padding: 16px 0;
+      border-top: 1px dashed rgba(148,163,184,.25);
+      color: var(--corSuave); text-align: center;
+    }
+
+    @media (max-width: 700px) {
+      .filtro { flex-direction: column; }
+      th, td { font-size: 14px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="container navPrincipal">
+      <div class="marcaSistema">
+        <div class="logoSistema"><img src="./logo.jpg" alt="logo"></div>
+        <h1>CTRLSTOCK</h1>
+      </div>
+      <div class="acoesNav">
+        <a class="botao" href="#secLogin">Entrar</a>
+        <a class="botao botaoPrimario" href="#secCadastro">Novo Produto</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LOGIN -->
+    <section id="secLogin" class="cartao">
+      <h2>Login no Sistema</h2>
+      <input type="email" id="email" placeholder="E-mail" required>
+      <input type="password" id="senha" placeholder="Senha" required>
+      <button class="botao botaoPrimario" onclick="login()">Entrar</button>
+    </section>
+
+    <!-- SISTEMA -->
+    <section id="secSistema" class="cartao" style="display:none;">
+      <div class="logout"><button onclick="logout()">Sair</button></div>
+      <h2>Gerenciamento de Estoque</h2>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <button class="botao botaoPrimario" onclick="mostrarSecao('cadastro')">Cadastrar</button>
+        <button class="botao botaoPrimario" onclick="mostrarSecao('lista')">Ver Produtos</button>
+        <button class="botao botaoPrimario" onclick="mostrarSecao('grafico')">Ver Gráfico</button>
+        <button class="botao" onclick="gerarPDF()">Gerar PDF</button>
+      </div>
+
+      <!-- CADASTRO -->
+      <div id="secao-cadastro">
+        <h3>Cadastrar Produto</h3>
+        <form onsubmit="cadastrarProduto(); return false;">
+          <input type="text" id="nome" placeholder="Nome do Produto">
+          <input type="text" id="categoria" placeholder="Categoria">
+          <input type="text" id="codigo" placeholder="Código do Produto">
+          <input type="number" id="preco" placeholder="Preço">
+          <input type="number" id="quantidade" placeholder="Quantidade">
+          <button class="botao botaoPrimario">Salvar Produto</button>
+        </form>
+      </div>
+
+      <!-- LISTA -->
+      <div id="secao-lista" style="display:none;">
+        <h3>Produtos Cadastrados</h3>
+        <div class="filtro">
+          <input type="text" id="filtro" placeholder="Buscar por nome ou categoria..." onkeyup="filtrarProdutos()">
+        </div>
+        <table id="tabela-produtos">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Categoria</th>
+              <th>Código</th>
+              <th>Preço (R$)</th>
+              <th>Quantidade</th>
+              <th>Valor Total</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="total-geral" id="total-geral"></div>
+        <button class="botao botaoPrimario" onclick="salvarAlteracoes()">Salvar Alterações</button>
+      </div>
+
+      <!-- GRÁFICO -->
+      <div id="secao-grafico" style="display:none;">
+        <h3>Gráfico de Estoque (por Categoria)</h3>
+        <canvas id="graficoEstoque"></canvas>
+      </div>
+    </section>
+
+    <footer>
+      <small><strong>SISTEMA DESENVOLVIDO POR: ANA - KAMILA - VALENTINA © 2025</strong></small>
+    </footer>
+  </main>
+
+  <script>
+    // ---------------- LOGIN ----------------
+    function login() {
+      const email = email.value.trim(), senha = senha.value.trim();
+      if (!email || !senha) return alert("Preencha todos os campos!");
+      localStorage.setItem("usuarioLogado", email);
+      document.getElementById("secLogin").style.display = "none";
+      document.getElementById("secSistema").style.display = "block";
+      carregarProdutos(); atualizarGrafico();
+    }
+
+    function logout() {
+      localStorage.removeItem("usuarioLogado");
+      document.getElementById("secLogin").style.display = "block";
+      document.getElementById("secSistema").style.display = "none";
+    }
+
+    // ---------------- SEÇÕES ----------------
+    function mostrarSecao(secao) {
+      ["cadastro","lista","grafico"].forEach(id=>{
+        document.getElementById("secao-"+id).style.display="none";
+      });
+      document.getElementById("secao-"+secao).style.display="block";
+      if(secao==="lista")carregarProdutos();
+      if(secao==="grafico")atualizarGrafico();
+    }
+
+    // ---------------- PRODUTOS ----------------
+    function cadastrarProduto() {
+      const nome = nomeEl.value.trim(),
+            categoria = categoriaEl.value.trim(),
+            codigo = codigoEl.value.trim(),
+            preco = parseFloat(precoEl.value),
+            quantidade = parseInt(quantidadeEl.value);
+
+      if (!nome || !categoria || !codigo || isNaN(preco) || isNaN(quantidade))
+        return alert("Preencha todos os campos corretamente!");
+
+      const produtos = JSON.parse(localStorage.getItem("produtos") || "[]");
+      if (produtos.some(p => p.codigo === codigo))
+        return alert("Código já cadastrado!");
+
+      produtos.push({ nome, categoria, codigo, preco, quantidade });
+      localStorage.setItem("produtos", JSON.stringify(produtos));
+      alert("Produto cadastrado!");
+      ["nomeEl","categoriaEl","codigoEl","precoEl","quantidadeEl"]
+        .forEach(id=>window[id].value="");
+      carregarProdutos(); atualizarGrafico();
+    }
+
+    const nomeEl = document.getElementById("nome");
+    const categoriaEl = document.getElementById("categoria");
+    const codigoEl = document.getElementById("codigo");
+    const precoEl = document.getElementById("preco");
+    const quantidadeEl = document.getElementById("quantidade");
+
+    function carregarProdutos() {
+      const tabela = document.querySelector("#tabela-produtos tbody");
+      tabela.innerHTML = "";
+      const produtos = JSON.parse(localStorage.getItem("produtos") || "[]");
+      let totalGeral = 0;
+
+      produtos.forEach((p,i)=>{
+        const total = p.preco * p.quantidade;
+        totalGeral += total;
+        tabela.innerHTML += `
+          <tr>
+            <td>${p.nome}</td>
+            <td>${p.categoria}</td>
+            <td>${p.codigo}</td>
+            <td><input type="number" step="0.01" value="${p.preco}" id="preco-${i}"></td>
+            <td><input type="number" value="${p.quantidade}" id="quantidade-${i}"></td>
+            <td id="total-${i}">R$ ${total.toFixed(2)}</td>
+            <td><button style="background:#a51717;color:#fff;" onclick="removerProduto(${i})">Excluir</button></td>
+          </tr>`;
+      });
+
+      document.getElementById("total-geral").innerText =
+        "💰 Valor Total do Estoque: R$ " + totalGeral.toFixed(2);
+    }
+
+    function filtrarProdutos() {
+      const filtro = document.getElementById("filtro").value.toLowerCase();
+      document.querySelectorAll("#tabela-produtos tbody tr").forEach(linha=>{
+        const nome = linha.cells[0].innerText.toLowerCase(),
+              categoria = linha.cells[1].innerText.toLowerCase();
+        linha.style.display = nome.includes(filtro)||categoria.includes(filtro)? "":"none";
+      });
+    }
+
+    function salvarAlteracoes() {
+      const produtos = JSON.parse(localStorage.getItem("produtos") || "[]");
+      let totalGeral = 0;
+      produtos.forEach((p,i)=>{
+        const novoPreco = parseFloat(document.getElementById(`preco-${i}`).value);
+        const novaQtd = parseInt(document.getElementById(`quantidade-${i}`).value);
+        if(!isNaN(novoPreco))p.preco=novoPreco;
+        if(!isNaN(novaQtd))p.quantidade=novaQtd;
+        const novoTotal=p.preco*p.quantidade;
+        totalGeral+=novoTotal;
+        document.getElementById(`total-${i}`).innerText="R$ "+novoTotal.toFixed(2);
+      });
+      localStorage.setItem("produtos",JSON.stringify(produtos));
+      document.getElementById("total-geral").innerText="💰 Valor Total do Estoque: R$ "+totalGeral.toFixed(2);
+      alert("Alterações salvas!"); atualizarGrafico();
+    }
+
+    function removerProduto(i){
+      if(confirm("Remover este produto?")){
+        const produtos=JSON.parse(localStorage.getItem("produtos")||"[]");
+        produtos.splice(i,1);
+        localStorage.setItem("produtos",JSON.stringify(produtos));
+        carregarProdutos(); atualizarGrafico();
+      }
+    }
+
+    // ---------------- PDF ----------------
+    function gerarPDF(){
+      const {jsPDF}=window.jspdf;
+      const doc=new jsPDF();
+      const produtos=JSON.parse(localStorage.getItem("produtos")||"[]");
+      doc.text("Relatório de Produtos - CTRLSTOCK",20,10);
+      let y=20,totalGeral=0;
+      produtos.forEach(p=>{
+        const total=p.preco*p.quantidade; totalGeral+=total;
+        doc.text(`Nome: ${p.nome} | Cat: ${p.categoria} | Cod: ${p.codigo} | R$${p.preco} x ${p.quantidade} = R$${total.toFixed(2)}`,10,y);
+        y+=10;
+      });
+      doc.text(`TOTAL GERAL: R$ ${totalGeral.toFixed(2)}`,10,y+10);
+      doc.save("relatorio_produtos.pdf");
+    }
+
+    // ---------------- GRÁFICO ----------------
+    let grafico=null;
+    function atualizarGrafico(){
+      const produtos=JSON.parse(localStorage.getItem("produtos")||"[]");
+      const categorias={};
+      produtos.forEach(p=>{
+        categorias[p.categoria]=(categorias[p.categoria]||0)+p.quantidade;
+      });
+      const ctx=document.getElementById("graficoEstoque").getContext("2d");
+      if(grafico)grafico.destroy();
+      grafico=new Chart(ctx,{
+        type:"bar",
+        data:{
+          labels:Object.keys(categorias),
+          datasets:[{label:"Quantidade em Estoque",data:Object.values(categorias),backgroundColor:"#a89806"}]
+        },
+        options:{responsive:true,scales:{y:{beginAtZero:true}}}
+      });
+    }
+
+    // AUTO LOGIN
+    window.onload=()=>{
+      const usuario=localStorage.getItem("usuarioLogado");
+      if(usuario){
+        document.getElementById("secLogin").style.display="none";
+        document.getElementById("secSistema").style.display="block";
+        carregarProdutos(); atualizarGrafico();
+      }
+    };
+  </script>
+</body>
+</html>

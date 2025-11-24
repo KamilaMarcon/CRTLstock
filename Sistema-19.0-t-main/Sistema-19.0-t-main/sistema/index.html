@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CTRLSTOCK - Sistema de Estoque da Cantina</title>
+
+  <!-- Chart.js e jsPDF -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- CSS externo -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Toastify CSS -->
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+
+<!-- Toastify JS -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+</head>
+
+<body>
+  <header>
+    <div class="container navPrincipal">
+      <div class="marcaSistema">
+        <div class="logoSistema"><img src="./logo.jpg" alt="logo"></div>
+        <h1>CTRLSTOCK</h1>
+      </div>
+      <div class="acoesNav">
+        <a class="botao" href="#secLogin">Entrar</a>
+        <a class="botao botaoPrimario" href="#secCadastro">Novo Produto</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LOGIN -->
+    <section id="secLogin" class="cartao">
+      <h2>Login no Sistema</h2>
+      <input type="email" id="email" placeholder="E-mail" required>
+      <input type="password" id="senha" placeholder="Senha" required>
+      <button class="botao botaoPrimario" onclick="login()">Entrar</button>
+    </section>
+
+    <!-- SISTEMA -->
+    <section id="secSistema" class="cartao" style="display:none;">
+      <div class="logout"><button onclick="logout()">Sair</button></div>
+      <h2>Gerenciamento de Estoque</h2>
+
+      <div class="botoes-menu">
+        <button class="botao botaoPrimario" onclick="mostrarSecao('cadastro')">Cadastrar</button>
+        <button class="botao botaoPrimario" onclick="mostrarSecao('lista')">Ver Produtos</button>
+        <button class="botao botaoPrimario" onclick="mostrarSecao('grafico')">Ver Gráfico</button>
+        <button class="botao" onclick="gerarPDF()">Gerar PDF</button>
+      </div>
+
+      <!-- CADASTRO -->
+      <div id="secao-cadastro">
+        <h3>Cadastrar Produto</h3>
+        <form onsubmit="cadastrarProduto(); return false;">
+          <input type="text" id="nome" placeholder="Nome do Produto">
+          <input type="text" id="categoria" placeholder="Categoria">
+          <input type="text" id="codigo" placeholder="Código do Produto">
+          <input type="number" id="preco" placeholder="Preço">
+          <input type="number" id="quantidade" placeholder="Quantidade">
+          <button class="botao botaoPrimario">Salvar Produto</button>
+        </form>
+      </div>
+
+      <!-- LISTA -->
+      <div id="secao-lista" style="display:none;">
+        <h3>Produtos Cadastrados</h3>
+        <div class="filtro">
+          <input type="text" id="filtro" placeholder="Buscar por nome ou categoria..." onkeyup="filtrarProdutos()">
+        </div>
+        <table id="tabela-produtos">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Categoria</th>
+              <th>Código</th>
+              <th>Preço (R$)</th>
+              <th>Quantidade</th>
+              <th>Valor Total</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="total-geral" id="total-geral"></div>
+        <button class="botao botaoPrimario" onclick="salvarAlteracoes()">Salvar Alterações</button>
+      </div>
+
+      <!-- GRÁFICO -->
+      <div id="secao-grafico" style="display:none;">
+        <h3>Gráfico de Estoque (por Categoria)</h3>
+        <canvas id="graficoEstoque"></canvas>
+      </div>
+    </section>
+
+    <footer>
+      <small><strong>SISTEMA DESENVOLVIDO POR: ANA - KAMILA - VALENTINA © 2025</strong></small>
+    </footer>
+  </main>
+
+  <!-- JS externo -->
+  <script src="script.js"></script>
+</body>
+</html>
